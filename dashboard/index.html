@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HES | PPG 측정 대시보드</title>
+  <style>
+    :root{color-scheme:dark;--bg:#09101c;--card:#141f30;--card-2:#0b1422;--text:#edf3fc;--muted:#9caec5;--accent:#38bdf8;--ok:#34d399;--warn:#f59e0b;--bad:#fb7185;--border:#26364c;--radius:16px}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+    .wrap{max-width:1460px;margin:0 auto;padding:28px clamp(16px,3vw,46px) 42px;display:grid;gap:18px;min-width:0}
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:3px 0 7px;border-bottom:1px solid var(--border)}
+    .brand{display:flex;align-items:center;gap:13px;min-width:0}.brand-mark{display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:12px;background:#0c2940;border:1px solid #215371;color:var(--accent)}
+    .brand-mark svg{width:29px;height:29px}.brand-name{font-size:14px;letter-spacing:.12em;font-weight:800;color:#b7cbe0}.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.05em}
+    .top-tags{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:9px}.tag{font-size:11px;color:#bfd0e3;padding:5px 10px;border:1px solid #2c3d55;border-radius:6px;white-space:nowrap;letter-spacing:.02em}.tag b{color:var(--text);font-variant-numeric:tabular-nums}
+    .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:8px 0 0}.eyebrow{color:var(--accent);font-size:11px;letter-spacing:.16em;font-weight:800;text-transform:uppercase;margin-bottom:6px}h1{font-size:clamp(27px,3vw,38px);line-height:1.18;letter-spacing:-.045em;margin:0;font-weight:750}.subtitle{color:var(--muted);font-size:13px;margin:9px 0 0;max-width:720px}.hero-note{font-size:12px;color:#8da4bc;text-align:right;max-width:210px}
+    .panel{min-width:0;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:0 6px 20px #00000012}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px}.section-head h2{font-size:15px;margin:0;font-weight:700;letter-spacing:-.015em}.section-kicker{font-size:10px;letter-spacing:.11em;color:#8da4bc;text-transform:uppercase;font-weight:700}.section-no{font-size:10px;color:var(--accent);letter-spacing:.12em;font-weight:800;margin-right:8px}
+    .controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px}.control-block{min-width:0}.control-block+.control-block{border-left:1px solid var(--border);padding-left:22px}.control-label{display:block;color:var(--muted);font-size:11px;font-weight:650;margin-bottom:8px}.btn-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+    button,select,input{font:inherit}button,select{min-height:38px;border:1px solid #374961;background:#1d2b40;color:#dce9f8;border-radius:8px;padding:8px 13px;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap;transition:background .14s,border .14s,transform .14s}button:hover:not(:disabled){background:#2a405b;border-color:#55738f}button:active:not(:disabled){transform:translateY(1px)}button:disabled,select:disabled{opacity:.38;cursor:not-allowed}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button.primary{background:#13344f;border-color:#286286;color:#bceaff}button.primary:hover:not(:disabled){background:#1d4e70}button.mode1{background:#0d766e;border-color:#1ca797;color:#fff;font-weight:750;padding-inline:17px}button.mode1:hover:not(:disabled){background:#128c7c}button.mode2{background:#2b3251;border-color:#4d5079;color:#d7d7f9}#btnStop:not(:disabled){background:#412432;border-color:#9a4b62;color:#ffdce2}#btnCsv:not(:disabled){background:#133e37;border-color:#287b64;color:#baf7db}
+    .badge{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid #394b60;border-radius:999px;background:var(--card-2);font-size:11px;color:var(--muted);font-weight:650;white-space:nowrap}.badge:before{content:"";width:7px;height:7px;border-radius:50%;background:#74859a}.badge.connected{color:#a7f3d0;border-color:#235f50;background:#102b29}.badge.connected:before{background:var(--ok);box-shadow:0 0 10px #34d39980}
+    .progress-section{padding-top:16px;margin-top:17px;border-top:1px solid var(--border)}.progress-top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#a8bad0;font-size:12px;font-weight:600}.progress-wrap{height:7px;width:100%;margin-top:9px;background:#08101b;border:1px solid #294059;border-radius:999px;overflow:hidden}.progress-bar{height:100%;width:0%;background:linear-gradient(90deg,#2398d1,#34d399);border-radius:999px;transition:width .15s linear}
+    details.ble{margin-top:12px;border-top:1px solid #213149;padding-top:9px}details.ble summary{color:#a0b4ca;font-size:12px;cursor:pointer;user-select:none}details.ble summary:hover{color:var(--accent)}.small-inputs{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:11px;color:var(--muted)}.small-inputs label{display:grid;gap:4px;flex:1;min-width:180px}.small-inputs input{width:100%;min-width:0;background:#0c1726;border:1px solid #34475e;color:var(--text);padding:7px 9px;border-radius:7px;font-size:11px;font-family:Consolas,monospace}
+    .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.metric-card{position:relative;padding:18px 20px;overflow:hidden;min-height:151px}.metric-card:before{content:"";position:absolute;width:3px;top:19px;bottom:19px;left:0;background:var(--metric-color,#38bdf8);border-radius:0 3px 3px 0}.metric-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}.metric-label{font-size:12px;font-weight:600;color:#a8bed3;line-height:1.45}.metric-icon{font-size:10px;font-weight:800;letter-spacing:.09em;color:var(--metric-color,#38bdf8);background:#0b1422;border:1px solid #2b3b50;padding:3px 7px;border-radius:5px}.metric-reading{display:flex;align-items:baseline;gap:8px;margin:9px 0 5px}.metric-val{font-size:clamp(32px,3.4vw,43px);font-weight:740;line-height:1.12;letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metric-unit{font-size:12px;font-weight:650;color:#91a6be}.metric-sub{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}.metric-row{display:flex;flex-wrap:wrap;gap:7px 13px;margin-top:8px}.metric-row .metric-sub{font-variant-numeric:tabular-nums}
+    .grid-2{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(300px,1fr);align-items:stretch;gap:14px}.wave-panel{padding:20px;display:flex;flex-direction:column;min-width:0}.wave-tools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:9px;margin:0 0 13px}.wave-tools .sel{display:grid;gap:4px;min-width:0}.wave-tools label{font-size:11px;color:#9fb1c6}.wave-tools select{min-height:34px;padding:6px 10px;background:#0c1726;font-size:12px}.wave-tools select:disabled{opacity:.45}
+    canvas{width:100%;height:385px;background:#0b1422;border:1px solid #2a3b52;border-radius:10px;display:block;min-width:0}.wave-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:11px;color:#a5b9cf;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px 17px;color:#a8bad0;margin-top:11px;font-size:11px}.legend-item{display:flex;align-items:center;gap:6px}.swatch{display:inline-block;width:19px;height:2px;background:#34d399;border-radius:2px}.swatch.raw{background:#38bdf8}.swatch.beat{background:none;border-top:2px dashed #f59e0b;height:0}.swatch.trough{width:7px;height:7px;border-radius:100%;background:#f472b6}.caption{font-size:10px;color:#7990aa;margin:7px 0 0}
+    .result-panel{display:flex;flex-direction:column;min-width:0}.stress-box{display:flex;flex-direction:column;align-items:stretch;gap:12px;flex:1;min-width:0}.result-reading{padding:15px 12px;background:#0b1422;border:1px solid #2b3c50;border-radius:11px;text-align:center}.face{color:#b4cee0;font-size:31px;line-height:1.2;margin:0 auto 6px}.stress-score{font-size:clamp(36px,4vw,49px);font-weight:760;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.18;overflow-wrap:anywhere}.result-caption{font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:700;margin:3px 0 8px}.symp-tag{display:inline-block;border-radius:6px;padding:4px 9px;background:#1b2a3a;color:#c3d4e6;font-size:11px;font-weight:700;line-height:1.5}.result-detail{display:grid;gap:10px;min-width:0}.detail-block{border-bottom:1px solid #2a3a50;padding:0 0 10px}.detail-block:last-child{border:0;padding:0}.detail-label{color:#9bb0c9;font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin:0 0 5px}.detail-content{font-size:12px;color:#d0dfef;line-height:1.65;overflow-wrap:anywhere}.warning-note{padding:10px 11px;background:#251f25;border:1px solid #4c3947;border-radius:8px;color:#e5cccc;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+    .log-panel .section-head{margin-bottom:10px}.transfer{font-size:11px;color:#a4c4d7;font-variant-numeric:tabular-nums;line-height:1.5;background:#0b1422;border:1px solid #2b3c50;border-radius:7px;padding:5px 9px}.log{height:140px;overflow-y:auto;background:#09121e;border:1px solid #293a51;border-radius:9px;padding:11px 13px;font-family:Consolas,ui-monospace,monospace;font-size:12px;line-height:1.65;color:#b9cadd;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-color:#34465e #09121e}.footer{display:flex;justify-content:space-between;gap:12px;color:#7890aa;font-size:11px;padding:2px 0 0}
+    @media(max-width:1050px){.controls{grid-template-columns:1fr;gap:15px}.control-block+.control-block{border-left:0;border-top:1px solid var(--border);padding-left:0;padding-top:14px}.grid-2{grid-template-columns:minmax(0,1fr) minmax(260px,.8fr)}canvas{height:350px}}
+    @media(max-width:760px){.wrap{padding:16px 12px 28px;gap:13px}.panel{padding:15px}.topbar,.hero{align-items:flex-start}.topbar{flex-wrap:wrap;gap:9px}.hero-note{display:none}.top-tags{justify-content:flex-start}.grid-3{grid-template-columns:1fr;gap:10px}.metric-card{min-height:110px}.grid-2{grid-template-columns:1fr;gap:12px}.result-panel{order:0}.wave-panel{padding:15px}.section-head{flex-wrap:wrap}.footer{flex-direction:column;gap:3px}canvas{height:320px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+  :root{--bg:#080f19;--card:#101c2b;--border:#253448;--accent:#5de3ca;--radius:18px}
+.wrap{max-width:1380px;gap:16px;padding-top:19px}.brand-mark{color:var(--accent);background:#102c30;border-color:#1a4849}.hero{padding:0}h1{font-size:28px}.topbar{padding-bottom:14px}.panel{box-shadow:none}.hero-note{font-size:12px}
+.controls{grid-template-columns:1fr 1fr;gap:12px}.btn-group{gap:6px}button,select{padding:7px 10px;font-size:12px;min-height:36px}button.mode1{background:#64e2c7;color:#072522;border:0}button.mode1:hover:not(:disabled){background:#91f5dd}.control-block+.control-block{padding-left:12px}.control-label{margin-bottom:5px}.progress-section{padding-top:10px;margin-top:12px}.progress-bar{background:var(--accent)}.section-head{margin-bottom:12px}.grid-2{grid-template-columns:minmax(330px, .87fr) minmax(0,1.8fr)}.board{--tone:#99b2c9;display:flex;flex-direction:column;justify-content:space-between;gap:12px;background:radial-gradient(ellipse at 50% 33%,color-mix(in srgb,var(--tone) 8%,transparent),transparent 61%),var(--card)}.board .section-head{margin:0}
+.dial{margin:auto;max-width:100%;width:212px;aspect-ratio:1;display:grid;align-content:center;justify-items:center;border-radius:50%;background:#08131f;box-shadow:inset 0 0 0 4px var(--tone),inset 0 0 0 10px #142639,0 0 0 1px #06101a;color:var(--tone);font-variant-numeric:tabular-nums}
+.dial strong{font-size:52px;letter-spacing:-.045em;line-height:1.25}.dial span{font-size:13px;color:#bfd0dd}.dial b{font-size:15px;letter-spacing:.03em}
+.scale,.values{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-variant-numeric:tabular-nums;gap:5px}
+.scale span{color:#58e7ad;border-top:3px solid currentColor;padding-top:4px;font-size:11px;font-weight:700}.scale span:nth-child(2){color:#ffda64}.scale span:last-child{color:#ff656d}.scale small{display:block;color:#b3c4d9;font-size:11px;font-weight:400}.values{font-size:12px;color:#9fb6cf;padding-top:10px;border-top:1px solid var(--border)}.values b{display:block;color:#eef5ff;font-size:19px}.values div+div{border-left:1px solid var(--border)}#message{font-size:12px;text-align:center;color:#bed1e6;overflow-wrap:anywhere}
+canvas{height:285px;flex:1}.metric-card{min-height:120px}.metric-val{font-size:32px}.result-panel .stress-box{display:grid;grid-template-columns:190px 1fr;align-items:center}.result-reading{grid-row:span 2}.stress-score{font-size:26px}.face{display:none}.warning-note{background:#152334;border-color:#293f56;color:#b0c5d8}.detail-label{font-size:12px}#profile{max-width:100%}.tag{font-size:12px}.section-no,.section-kicker,.eyebrow{display:none}.metric-label{font-size:13px}.metric-card:before{display:none}.wrap>*{min-width:0}.btn-group>*{max-width:100%}
+@media(max-width:1100px){.controls{grid-template-columns:1fr}.control-block+.control-block{padding:0;border:0}}
+@media(max-width:810px){.grid-2,.grid-3,.result-panel .stress-box{grid-template-columns:minmax(0,1fr)}canvas{flex:none;height:260px}.hero-note,.top-tags{display:none}.wrap{padding:12px}.panel{padding:14px}.section-head{flex-wrap:wrap}.metric-card{min-height:0}.hero h1{font-size:23px}.dial{width:198px}.btn-group{gap:7px}.btn-group button{flex-grow:1}.wave-tools select{max-width:100%}}
+    .si-guide{padding:16px 20px;border:1px solid #295452;border-left:4px solid var(--accent);border-radius:14px;background:#0e242c;word-break:keep-all;overflow-wrap:anywhere}
+    .si-guide h2{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 7px;font-size:16px;letter-spacing:-.02em}
+    .si-guide h2 span{font-size:12px;font-weight:700;color:#86f1d9;background:#153f40;padding:3px 9px;border-radius:6px}
+    .si-guide p{margin:0;color:#c2d6df;font-size:14px;line-height:1.7}
+    .si-guide p+p{margin-top:5px}.si-guide strong{color:#ffdf91}
+    @media(max-width:600px){.si-guide{padding:14px}.si-guide p{font-size:13px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16h6l4-9 5 18 4-9h9"/></svg></div><div><div class="brand-name">HES / BIO SIGNAL</div><div class="brand-sub">PPG RESEARCH MONITOR</div></div></div>
+      <div class="top-tags"><span class="tag"><b id="rate">64 Hz</b> 표본화</span><span class="tag"><b>30 s</b> · <span id="amount">1,920</span> samples</span><span class="tag">A0 PPG · A1 BEAT</span></div>
+    </header>
+    <div class="hero"><h1>맥파 측정과 스트레스 지수</h1></div>
+    <aside class="si-guide" aria-labelledby="si-guide-title">
+      <h2 id="si-guide-title">스트레스 지수(SI)란? <span>연구·참고용</span></h2>
+      <p>SI는 맥박 간격의 변화를 바탕으로 신체의 긴장 정도를 가늠하는 지표입니다. 이 화면은 30초간 측정한 맥파(PPG)를 이용해 60초 기준 스트레스 지수의 제곱근(√SI)을 추정해 보여줍니다.</p>
+      <p><strong>수치와 색상은 참고용이며, 스트레스나 건강 상태를 판단하는 절대적인 기준이 아닙니다.</strong> 측정 결과만으로 자가진단하지 마세요. 정확한 건강 상태 평가와 진단을 위해서는 의사와의 상담이 필요합니다.</p>
+    </aside>
+    <section class="panel" aria-label="기기 연결 및 측정 제어">
+      <div class="section-head"><h2><span class="section-no">01</span>기기 연결 · 측정 제어</h2><span id="connBadge" class="badge" role="status">연결 대기</span></div>
+      <div class="controls">
+        <div class="control-block"><label for="serialBaud" class="control-label">펌웨어 · 연결 방식</label><div class="btn-group">
+          <select id="profile" aria-label="펌웨어 선택"><option value="64">64 Hz · 보드 회귀</option><option value="100">100 Hz · 보드 회귀</option><option value="legacy">100 Hz · 구형 웹 전송</option></select><select id="serialBaud"><option value="115200">USB · 115200</option><option value="9600" selected>Bluetooth SPP · 9600</option></select>
+          <button id="btnSerial" class="primary">Web Serial 연결</button>
+          <button id="btnBle" title="GATT UART가 있는 BLE 장치 전용. SPP는 Web Serial을 선택하세요.">Web Bluetooth (BLE)</button>
+          <button id="btnDisconnect" disabled>연결 해제</button>
+        </div></div>
+        <div class="control-block"><span class="control-label">측정 및 결과 관리</span><div class="btn-group">
+          <button id="btnMode1" disabled class="mode1">▶ PPG 측정 (30초)</button>
+          <button id="btnMode2" disabled class="mode2">웹 재분석</button>
+          <button id="btnStop" disabled>측정 중단</button>
+          <button id="btnCsv" disabled>CSV 저장</button>
+          <button id="btnPing" disabled>통신 확인</button>
+          <button id="btnSim">합성 데이터 시연</button>
+        </div></div>
+      </div>
+      <div class="progress-section"><div class="progress-top"><span>측정 진행률</span><div id="timeVal">경과: 0.0s / 30.0s</div></div><div class="progress-wrap" title="30초 측정 진행률"><div id="progBar" class="progress-bar"></div></div></div>
+      <details class="ble"><summary>BLE 고급 설정 · GATT UUID</summary><div class="small-inputs">
+        <label>서비스 UUID<input id="bleSvcUuid" aria-label="BLE 서비스 UUID" value="0000ffe0-0000-1000-8000-00805f9b34fb" /></label>
+        <label>수신 특성 UUID<input id="bleCharUuid" aria-label="BLE 수신 특성 UUID" value="0000ffe1-0000-1000-8000-00805f9b34fb" /></label>
+        <label>송신 특성 UUID<input id="bleWriteUuid" aria-label="BLE 송신 특성 UUID" placeholder="송신 UUID (비우면 자동)" /></label>
+      </div></details>
+    </section>
+    <section class="grid-2" aria-label="실시간 파형 및 결과">
+<section class="panel board" id="board" aria-label="보드 회귀 결과">
+<div class="section-head"><h2>스트레스 지수</h2><span id="source" class="tag">기기 대기</span></div>
+<div class="dial" aria-live="polite"><span>60초 추정 √SI</span><strong id="estimate">—</strong><b id="level">측정 대기</b></div>
+<div class="scale"><span>LOW<small>5 미만</small></span><span>MODERATE<small>5 이상 6 미만</small></span><span>HIGH<small>6 이상</small></span></div>
+<div class="values"><div>30초 √SI<b id="direct">—</b></div><div>기기 BPM<b id="boardHr">—</b></div><div>PPI 개수<b id="count">—</b></div></div>
+<div id="message">기기를 연결하거나 합성 데이터로 시연하세요.</div>
+</section>
+      <div class="panel wave-panel"><div class="section-head"><div><div class="section-kicker">Waveform monitor</div><h2><span class="section-no">02</span>실시간 PPG 파형</h2></div><span class="tag" id="waveRate">64 Hz</span></div>
+        <div class="wave-tools">
+          <div class="sel"><label for="waveFilter">신호</label><select id="waveFilter"><option value="filtered" selected>필터 0.5–5 Hz</option><option value="raw">원본 ADC</option></select></div>
+          <div class="sel"><label for="waveWindow">표시 구간</label><select id="waveWindow"><option value="2">최근 2초</option><option value="5" selected>최근 5초</option><option value="10">최근 10초</option><option value="30">전체 30초</option></select></div>
+          <div class="sel"><label for="waveScale">Y축 범위</label><select id="waveScale"><option value="auto" selected>자동 확대</option><option value="sensor">센서 출력 (0–675)</option><option value="full">ADC 전체 (0–1023)</option></select></div>
+        </div>
+        <canvas id="ppgCanvas" role="img" aria-label="PPG 원시 ADC와 측정 시간 파형" width="640" height="330"></canvas>
+        <div class="wave-meta"><span id="waveStats">측정 대기 중</span><span id="waveRange">자동 확대 · 원본 데이터</span></div>
+        <div class="legend"><span class="legend-item"><i class="swatch"></i>필터링 파형</span><span class="legend-item"><i class="swatch raw"></i>원본 ADC</span><span class="legend-item"><i class="swatch beat"></i>A1 Beat 상승</span><span class="legend-item"><i class="swatch trough"></i>A0 최소점</span></div>
+        <p class="caption">CSV는 원본 ADC와 Beat 상태를 저장하며 누락된 칸은 비워 둡니다.</p>
+        <div id="gapNote" role="status" style="color:#ffda85;font-size:13px;overflow-wrap:anywhere"></div>
+      </div>
+    </section>
+    <section class="grid-3" aria-label="핵심 측정 지표">
+      <div class="panel metric-card" style="--metric-color:#38bdf8"><div class="metric-hd"><span class="metric-label">맥박수</span><span class="metric-icon">HR</span></div><div class="metric-reading"><div id="bpmVal" class="metric-val">--</div><span class="metric-unit">BPM</span></div><div class="metric-sub" id="hrSource" role="status">측정 대기</div></div>
+      <div class="panel metric-card" style="--metric-color:#34d399"><div class="metric-hd"><span class="metric-label">PPG 실시간 원시값</span><span class="metric-icon">A0</span></div><div class="metric-reading"><div id="rawVal" class="metric-val">-- / --</div><span class="metric-unit">ADC</span></div><div id="beatStatus" class="metric-sub">Beat Pulse: 대기 중</div></div>
+      <div class="panel metric-card" style="--metric-color:#a5b4fc"><div class="metric-hd"><span class="metric-label">맥박 간격 변동성 · RMSSD</span><span class="metric-icon">PRV</span></div><div class="metric-reading"><div id="rmssdVal" class="metric-val">-- ms</div></div><div class="metric-row"><div id="ppiVal" class="metric-sub">AVG_PPI: -- ms</div><div id="sdnnVal" class="metric-sub">SDNN(PRV): -- ms</div></div><div class="metric-sub" id="prvSource" role="status">측정 대기</div></div>
+    </section>
+    <section aria-label="웹 분석">      <div class="panel result-panel"><div class="section-head"><div><div class="section-kicker">Analysis &amp; quality</div><h2><span class="section-no">03</span>웹 분석 · 신호 품질 및 기존 보조 지표</h2></div></div>
+        <div class="stress-box"><div class="result-reading"><div id="faceIcon" class="face">🙂</div><div id="stressScore" class="stress-score">--</div><div class="result-caption">RMSSD 기반 보조 점수</div><div id="sympState" class="symp-tag">대기 중</div></div>
+          <div class="result-detail"><div class="detail-block"><div class="detail-label">신호 품질 검사</div><div id="qualityDetail" class="detail-content">품질 검사 대기 중</div></div><div class="detail-block"><div class="detail-label">기기 연동</div><div id="lcdStatus" class="detail-content">LCD 결과 전송 대기</div></div></div>
+          <div id="stressDesc" class="warning-note">검증되지 않은 실험용 추정치 · 스트레스/교감신경 상태를 판정하지 않습니다.</div>
+        </div>
+      </div>
+    </section>
+    <section class="panel log-panel" aria-label="수신 로그"><div class="section-head"><h2><span class="section-no">04</span>수신 패킷 로그 <span class="section-kicker">START / HEX / END</span></h2><div id="transferStats" class="transfer" aria-live="polite">수신 0개 · 파싱 제외 0개</div></div><div id="logBox" class="log"></div></section>
+    <footer class="footer"><span>HES PROJECT · Photoplethysmography</span><span>색상은 연구용 표시 기준이며 의료 진단에 사용할 수 없습니다.</span></footer>
+  </main>
+
+  <script>
+    let FS=64, N=FS*30, MAX_POINTS=FS*5;
+    let siTimer=null, siState='idle';
+    const legacy=()=>el('profile').value==='legacy';
+    const ppgHistory = [];
+    const samples = [];
+    let sessionPhase = "idle";
+    let sessionSimulated = false;
+    let rejected = 0;
+    let deviceStats = null;
+    let sending = false;
+    let serialLabel = '';
+    let overflow = false;
+    let redrawQueued = false;
+    const filteredSamples=[];
+    let liveFilter=null, resultAckTimer=null, resultPending=false;
+    let finalPacket=null;
+    let beatFormat=false;
+    const beatEdges=[];
+    const analysisTroughs=[];
+    let offlineFiltered=false;
+    let lineBuffer = "";
+
+    // Web Serial 상태
+    let serialPort = null;
+    let serialReader = null;
+    let serialTask = null;
+    let busy = false;
+    let simulating = false;
+
+    // Web Bluetooth 상태
+    let bleDevice = null;
+    let bleChar = null;
+    let bleWriteChar = null;
+
+    const el = (id) => document.getElementById(id);
+    const canvas = el("ppgCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function boardState(state,msg) {
+      clearTimeout(siTimer);siState=state;
+      el('board').style.setProperty('--tone',state==='error'?'#ffce78':'#99b2c9');
+      for(const id of ['estimate','direct','boardHr','count'])el(id).textContent='—';
+      el('level').textContent=({idle:'측정 대기',collecting:'측정 중',waiting:'계산 중',error:'재측정',legacy:'웹 분석'})[state];
+      el('source').textContent=sessionSimulated?'합성 시연':legacy()?'구형 모드':'Arduino';
+      el('message').textContent=msg;
+      el('lcdStatus').textContent=legacy()?'웹 결과 전송 모드':msg;
+      if(state==='waiting')siTimer=setTimeout(()=>boardState('error','SI 응답 없음 · 펌웨어와 연결을 확인하세요.'),8000);
+    }
+    function boardPacket(line){
+      appendLog(line);
+      if(sessionPhase!=='complete'||legacy()||siState!=='waiting')return;
+      const fields=line.split(',');
+      const reasons={GAPS:'샘플 누락',CLIPPING:'센서 신호 포화',FILTER:'필터 연산 오류',LOW_AMPLITUDE:'신호 진폭 부족',FEW_PEAKS:'피크 수 부족',PPI_RANGE:'맥파 간격 범위 초과',COVERAGE:'유효 파형 구간 부족',ZERO_RANGE:'맥파 간격 변화 없음',INVALID:'추정값 오류'};
+      if(fields[1]==='HOLD')return boardState('error',(reasons[fields[2]]||'신호 품질 미달')+' · 센서 위치를 확인하고 다시 측정하세요.');
+      // The board computes SI before transmission. Web sample loss affects only web analysis.
+      const [si,root,estimate,hr,n]=fields.slice(2).map(Number);
+      if(fields.length!==7||fields[1]!=='OK'||fields.slice(2).some(v=>!/^\d+(\.\d+)?$/.test(v)||!Number.isFinite(+v)||+v<=0)
+        ||!Number.isInteger(n)||n<3||n>100||hr>240||Math.abs(Math.sqrt(si)-root)>.001||Math.abs(root*.58699253+1.47260884-estimate)>.001)
+        return boardState('error','결과 패킷 오류 · 다시 측정하세요.');
+      clearTimeout(siTimer);siState='ok';
+      deviceStats={hr,n,si};
+      const high=estimate>=6, mid=estimate>=5;
+      el('board').style.setProperty('--tone',high?'#ff656d':mid?'#ffda64':'#58e7ad');
+      el('level').textContent=high?'HIGH · 높음':mid?'MODERATE · 중간':'LOW · 낮음';
+      el('estimate').textContent=(!high&&estimate.toFixed(2)===(mid?'6.00':'5.00')?'<':'')+estimate.toFixed(2);
+      el('direct').textContent=root.toFixed(2);el('boardHr').textContent=hr.toFixed(1);el('count').textContent=n;
+      el('message').textContent=(sessionSimulated?'합성 예시':'보드 회귀 결과')+' · 30초 SI '+si.toFixed(4);
+      if(samples.length!==N || rejected) el('message').textContent+=' · 웹 수신 '+samples.length+'/'+N+'개, 제외 '+rejected+'건';
+      el('lcdStatus').textContent=sessionSimulated?'합성 데이터 · 기기 전송 없음':'보드 결과 수신 완료 · 웹 분석과 독립적으로 계산';
+      updatePulseCards();
+    }
+    function appendLog(msg) {
+      const box = el("logBox");
+      const now = new Date().toLocaleTimeString();
+      box.textContent = (box.textContent + `[${now}] ${msg}\n`).slice(-12000);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setControls() {
+      const connected = !!(serialPort || bleChar);
+      const measuring = sessionPhase === "collecting";
+      const available = connected && !busy && !sending;
+      el("btnDisconnect").disabled = !available;
+      el("btnSerial").disabled = connected || busy || simulating;
+      el("profile").disabled = connected || busy || simulating;
+      el("serialBaud").disabled = connected || busy || simulating;
+      el("btnBle").disabled = connected || busy || simulating;
+      el("btnSim").disabled = connected || busy || simulating;
+      el("btnMode1").disabled = !available || measuring;
+      el("btnMode2").disabled = sessionPhase !== "complete";
+      el("btnPing").disabled = !available || measuring;
+      el("btnStop").disabled = !available || !measuring;
+      el("btnCsv").disabled = !samples.length;
+    }
+
+    function setConnected(connected, label = "") {
+      const badge = el("connBadge");
+      badge.textContent = connected ? '연결됨 (' + label + ')' : "연결 대기";
+      badge.className = connected ? "badge connected" : "badge";
+      setControls();
+    }
+
+    function transmissionSummary() {
+      const expected=sessionPhase==='complete'?N:(samples.at(-1)?.i??-1)+1;
+      el("transferStats").textContent = `수신 ${samples.length}/${N} · 누락 ${expected-samples.length} · 파싱 제외 ${rejected}`;
+    }
+
+    function updateWaveform() {
+      if (!redrawQueued) {
+        redrawQueued = true;
+        requestAnimationFrame(() => { redrawQueued = false; drawWaveform(); });
+      }
+    }
+
+    // Butterworth biquad sections; live causal filter (HP 0.5 Hz + LP 5 Hz).
+    // Filter state is reset at missing indices so gaps are never bridged.
+    function biquad(kind,hz) {
+      const w=2*Math.PI*hz/FS,c=Math.cos(w), a=Math.sin(w)/(2*Math.SQRT1_2),d=1+a;
+      const b0=(kind==='hp'?(1+c):(1-c))/2/d;
+      const b1=(kind==='hp'?-2:2)*b0,b2=b0,a1=-2*c/d,a2=(1-a)/d;
+      let z1=0,z2=0;
+      return x=>{const y=b0*x+z1;z1=b1*x-a1*y+z2;z2=b2*x-a2*y;return y;};
+    }
+    function bandpassStream(first) {
+      const hp=biquad('hp',.5),lp=biquad('lp',5);
+      return x=>lp(hp(x-first));
+    }
+    function zeroPhase(x) {
+      const f=bandpassStream(x[0]);const y=x.map(f);y.reverse();
+      const b=bandpassStream(y[0]);return y.map(b).reverse();
+    }
+    function currentSignal(){return el('waveFilter').value==='raw'?samples:filteredSamples;}
+    function updateSignalChoice(){
+      const filtered=el('waveFilter').value!=='raw';
+      el('waveScale').disabled=filtered;
+      if(filtered)el('waveScale').value='auto';
+      updateWaveform();
+    }
+
+    function waveformView(data, seconds, mode, filtered=false) {
+      const count = Math.round(seconds * FS);
+      const last = data.length ? data[data.length-1].i : 0;
+      const start = seconds === 30 ? 0 : Math.max(0,last-count+1);
+      const end = Math.min(N-1,start+count-1);
+      const points = data.filter(q=>q.i>=start && q.i<=end);
+      let low=filtered?-10:0, high=filtered?10:mode==='sensor'?675:1023;
+      let min=null,max=null;
+      if(points.length){
+        min=Math.min(...points.map(q=>q.ppg));max=Math.max(...points.map(q=>q.ppg));
+        if(mode==='auto'){
+          // Minimum span prevents flat/noisy signals from appearing as large pulses.
+          const span=Math.max(20,(max-min)*1.25), center=(min+max)/2;
+          low=Math.floor(center-span/2); high=Math.ceil(center+span/2);
+          if(!filtered){low=Math.max(0,low);high=Math.min(1023,high);if(high-low<20){if(low===0)high=20;else low=1003;}}
+        }
+      }
+      return {start,end,points,low,high,min,max};
+    }
+
+    function drawWaveform() {
+      const cssWidth = canvas.clientWidth || 640, cssHeight = canvas.clientHeight || 330;
+      const dpr=window.devicePixelRatio||1;
+      const pixelWidth=Math.round(cssWidth*dpr), pixelHeight=Math.round(cssHeight*dpr);
+      if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth; canvas.height=pixelHeight;}
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      const w=cssWidth,h=cssHeight;
+      ctx.clearRect(0,0,w,h);
+      const seconds=Number(el('waveWindow').value)||5, mode=el('waveScale').value||'auto';
+      const filtered=el('waveFilter').value!=='raw';
+      const v=waveformView(currentSignal(),seconds,filtered?'auto':mode,filtered);
+      const left=52,right=w-17,top=18,bottom=h-40;
+      const xx=i=>left+(i-v.start)/Math.max(1,v.end-v.start)*(right-left);
+      const yy=adc=>bottom-(adc-v.low)/(v.high-v.low)*(bottom-top);
+      ctx.font='11px system-ui, sans-serif';ctx.fillStyle='#94a3b8';ctx.strokeStyle='#263449';ctx.lineWidth=1;
+      ctx.textAlign='right';ctx.textBaseline='middle';
+      for(let j=0;j<=5;j++){
+        const value=v.low+(v.high-v.low)*j/5,y=yy(value);
+        ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();
+        ctx.fillText(Number(value.toFixed(1)).toString(),left-7,y);
+      }
+      ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(filtered?'AC ADC':'ADC',7,2);
+      const step=seconds===2?.5:seconds===30?5:seconds===10?2:1;
+      ctx.textAlign='center';ctx.textBaseline='top';
+      for(let t=Math.ceil(v.start/FS/step)*step;t<=v.end/FS+1e-8;t+=step){
+        const x=xx(t*FS);ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke();
+        ctx.fillText(t.toFixed(step<1?1:0)+'s',x,bottom+7);
+      }
+      ctx.strokeStyle='#4b6077';ctx.strokeRect(left,top,right-left,bottom-top);
+      ctx.fillStyle='#94a3b8';ctx.textAlign='center';ctx.fillText('측정 시간 (초)',(left+right)/2,h-15);
+      if(!v.points.length){
+        ctx.textBaseline='middle';ctx.fillText('측정을 시작하면 파형이 표시됩니다.',(left+right)/2,(top+bottom)/2);
+        el('waveStats').textContent='측정 대기 중';el('waveRange').textContent=filtered?'0.5–5 Hz 필터 · 자동 확대':'원본 ADC · '+(mode==='auto'?'자동 확대':'고정 범위');return;
+      }
+      // Draw only received samples; preserve true time and break at missing indices.
+      ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
+      ctx.strokeStyle=filtered?'#34d399':'#38bdf8';ctx.lineWidth=1.6;ctx.lineJoin='round';ctx.beginPath();
+      let prev=null;
+      for(const q of v.points){const x=xx(q.i), y=yy(q.ppg);if(prev===null||q.i!==prev+1)ctx.moveTo(x,y);else ctx.lineTo(x,y);prev=q.i;}
+      ctx.stroke();
+      if(beatFormat){ctx.strokeStyle='#f59e0b';ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();
+        for(const edge of beatEdges){if(edge<v.start||edge>v.end)continue;const x=xx(edge);ctx.moveTo(x,top);ctx.lineTo(x,bottom);}ctx.stroke();ctx.setLineDash([]);}
+      if(analysisTroughs.length){ctx.fillStyle='#f472b6';for(const i of analysisTroughs){if(i<v.start||i>v.end)continue;const q=v.points.find(p=>p.i===i);if(!q)continue;ctx.beginPath();ctx.arc(xx(i),yy(q.ppg),3.4,0,2*Math.PI);ctx.fill();}}
+      ctx.restore();
+      const avg=mean(v.points.map(q=>q.ppg));
+      el('waveStats').textContent=`MIN ${v.min.toFixed(1)} · MAX ${v.max.toFixed(1)} · P-P ${(v.max-v.min).toFixed(1)} · AVG ${avg.toFixed(1)} ADC`;
+      el('waveRange').textContent=`Y축 ${v.low}–${v.high} ADC · ${filtered?(offlineFiltered?'0.5–5 Hz 필터 (측정 후 양방향) · 자동 확대':'0.5–5 Hz 필터 (실시간) · 자동 확대'):mode==='auto'?'원본 · 자동 확대':'원본 · 고정 범위'}`;
+    }
+
+    function rejectPacket() { rejected++; transmissionSummary(); }
+    function mean(x) { return x.reduce((a,b)=>a+b,0)/x.length; }
+    function sd(x) { const m=mean(x); return Math.sqrt(mean(x.map(v=>(v-m)**2))); }
+    function clearResultAck(){if(resultAckTimer!==null)clearTimeout(resultAckTimer);resultAckTimer=null;resultPending=false;}
+    // Reproduce StressSI.h on a complete raw 64 Hz capture. The SI packet alone
+    // has no interval sequence, so it cannot supply RMSSD or SDNN.
+    function verifiedBoardIntervals(){
+      if(FS!==64||samples.length!==N||!deviceStats||sessionSimulated)return null;
+      const pad=21,x=samples.map(q=>q.ppg*16);
+      if(samples.filter(q=>q.ppg===0||q.ppg===1023).length>=20)return null;
+      const a=[...x.slice(1,pad+1).reverse().map(v=>2*x[0]-v),...x,
+               ...x.slice(-pad-1,-1).reverse().map(v=>2*x.at(-1)-v)];
+      const f=Math.fround, mul=(v,k)=>f(v*f(k));
+      for(let pass=0;pass<2;pass++){
+        let b1=mul(a[0],.14985042631),b2=mul(a[0],-.09899230014);
+        let c1=mul(a[0],-.15710311387),c2=c1,d1=0,d2=0;
+        for(let i=0;i<a.length;i++){
+          const u=mul(a[i],.00725268756),v=f(u+b1),w=f(v+c1),y=f(w+d1);
+          b1=f(f(2*u+mul(v,1.49161493716))+b2); b2=f(u-mul(v,.67627550522));
+          c1=f(mul(w,1.61327979120)+c2); c2=f(-v-mul(w,.63324301618));
+          d1=f(f(-2*w+mul(y,1.95527903030))+d2); d2=f(w-mul(y,.95781731898));
+          if(!Number.isFinite(y)||Math.abs(y)>32766)return null;
+          a[i]=Math.trunc(y+(y>=0?.5:-.5));
+        }
+        a.reverse();
+      }
+      const y=a.slice(pad,-pad),s=[...y].sort((a,b)=>a-b);
+      const span=f(mul(s[1823]-s[96],.95)+mul(s[1824]-s[95],.05));
+      if(span<32)return null;
+      const candidates=[],peaks=[],taken=new Uint8Array(N);
+      for(let i=1;i<N-1;i++){
+        if(y[i]<=y[i-1])continue;
+        let j=i;while(j+1<N&&y[j+1]===y[i])j++;
+        if(j<N-1&&y[j+1]<y[i])candidates.push((i+j)>>1);
+        i=j;
+      }
+      function shoulder(i,step){
+        for(let j=i+step;j>=0&&j<N&&y[j]<=y[i];j+=step)
+          if(y[i]-y[j]>=Math.ceil(.25*span))return true;
+        return false;
+      }
+      for(const i of candidates.sort((a,b)=>y[b]-y[a]||b-a)){
+        if(taken[i])continue;
+        taken.fill(1,Math.max(0,i-19),i+20);
+        if(shoulder(i,-1)&&shoulder(i,1))peaks.push(i);
+      }
+      peaks.sort((a,b)=>a-b);
+      const ticks=peaks.slice(1).map((p,i)=>p-peaks[i]);
+      if(ticks.length!==deviceStats.n||ticks.length<12||peaks.at(-1)-peaks[0]<.9*N||
+         ticks.some(t=>t<20||t>96)||Math.abs(60*FS/mean(ticks)-deviceStats.hr)>.051)return null;
+      const hist=Array(31).fill(0);
+      ticks.forEach(t=>hist[Math.floor(t*20/FS)]++);
+      const top=Math.max(...hist),mo=(hist.indexOf(top)+.5)/20;
+      const si=100*top/ticks.length/(2*mo*(Math.max(...ticks)-Math.min(...ticks))/FS);
+      if(!Number.isFinite(si)||Math.abs(si-deviceStats.si)>.0001+si*1e-6)return null;
+      return ticks.map(t=>t*1000/FS);
+    }
+    let webPulse=null, pulseReason='';
+    function updatePulseCards(){
+      if(!webPulse?.complete && deviceStats){
+        const ibi=verifiedBoardIntervals();
+        if(ibi){
+          displayIntervals(ibi,'A0 전체 30초 · 기기 대조');
+          el('sympState').textContent='기기 대조 완료 · 보조 점수 보류';
+          el('stressDesc').textContent='맥박수와 변동성은 30초 전체 맥파로 계산했습니다. 기존 5~29초 분석은 품질 기준을 충족하지 못했습니다.';
+          el('qualityDetail').textContent+=' · 30초 A0 재분석에서 기기 BPM·간격 수·SI 일치';
+        }
+      }
+      const source=el('hrSource'),prv=el('prvSource');
+      const failed=pulseReason||'유효한 박동 간격 부족';
+      if(webPulse){
+        el('bpmVal').textContent=webPulse.hr.toFixed(1);
+        source.textContent=webPulse.source;
+      }else if(deviceStats){
+        el('bpmVal').textContent=deviceStats.hr.toFixed(1);
+        source.textContent='기기 BPM · 웹 분석 보류';
+      }else{
+        el('bpmVal').textContent='--';
+        source.textContent=failed;
+      }
+      prv.textContent=webPulse?.complete ? webPulse.source+' · '+webPulse.count+'개 간격'+(samples.length<N?' · 보간 포함':'') : '산출 보류 · '+failed;
+    }
+    function hold(reason,detail='') {
+      webPulse=null;pulseReason=reason;
+      el('bpmVal').textContent='--'; el('rmssdVal').textContent='-- ms'; el('ppiVal').textContent='AVG_PPI: -- ms';el('sdnnVal').textContent='SDNN(PRV): -- ms';
+      el('stressScore').textContent='--'; el('stressScore').style.color=''; el('faceIcon').textContent='⚠';
+      el('sympState').textContent='산출 보류'; el('stressDesc').textContent=reason+' · 검증되지 않은 실험용 지표';
+      el('qualityDetail').textContent=detail||'품질 검사 미통과';
+      finalPacket='R,LOW';updatePulseCards();return false;
+    }
+    function quantile(x,q){const a=[...x].sort((u,v)=>u-v);return a[Math.floor((a.length-1)*q)];}
+    function displayIntervals(ibi,method){
+      const ppi=mean(ibi),hr=60000/ppi;
+      const rmssd=Math.sqrt(mean(ibi.slice(1).map((v,i)=>(v-ibi[i])**2)));
+      const sdnn=Math.sqrt(ibi.reduce((a,v)=>a+(v-ppi)**2,0)/(ibi.length-1));
+      webPulse={hr,source:'웹 · '+method,complete:true,count:ibi.length};
+      pulseReason='';
+      el('bpmVal').textContent=hr.toFixed(1);el('rmssdVal').textContent=rmssd.toFixed(1)+' ms';el('ppiVal').textContent='AVG_PPI: '+ppi.toFixed(1)+' ms';el('sdnnVal').textContent='SDNN(PRV): '+sdnn.toFixed(1)+' ms';
+      return {hr,rmssd};
+    }
+    function renderMetrics(ibi,detail,method){
+      const {hr,rmssd}=displayIntervals(ibi,method);
+      const score=Math.max(0,Math.min(100,100-rmssd));
+      el('stressScore').textContent=score.toFixed(0)+' / 100';el('faceIcon').textContent='◇';el('sympState').textContent=sessionSimulated?'합성 시연 · 미검증':'품질 검사 통과 · 미검증';
+      el('qualityDetail').textContent=method+' · '+detail+` · PPI ${ibi.length}개`;
+      el('stressDesc').textContent='RMSSD 기반 임의 추정치 (100 − RMSSD[ms], 0–100 제한) · 교감신경/스트레스 판정 불가';
+      finalPacket=`R,OK,${Math.round(hr*10)},${Math.round(rmssd*10)},${Math.round(score)}`;return true;
+    }
+    function showBpmOnly(hr,reason,detail){
+      hold(reason,detail);
+      webPulse={hr,source:'웹 · A1 박동 검증',complete:false};
+      el('bpmVal').textContent=hr.toFixed(1);
+      el('sympState').textContent='BPM 추정만 표시';
+      el('stressDesc').textContent=reason+' · PRV/스트레스 산출 보류';
+      // Existing LCD protocol does not encode partial HR-only results; show HOLD there.
+      return false;
+    }
+    function analyzeBeat(y,range,power,detail,ordered){
+      // A1 provides beat cycle boundaries. The digital width is quantized
+      // to one sample. A long HIGH duration alone does not imply an incorrect rising edge.
+      const start=5*FS,end=29*FS,edges=[],widths=[];
+      for(let i=start;i<end;i++){
+        if(ordered[i].beat===1&&ordered[i-1].beat===0){
+          let j=i+1;while(j<end&&ordered[j].beat===1)j++;
+          if(j===end)break;
+          edges.push(i-start);widths.push(j-i);
+        }
+      }
+      const ibi=edges.slice(1).map((v,i)=>(v-edges[i])*1000/FS);
+      const widthMs=widths.map(v=>v*1000/FS);
+      const base=`A1 Beat ${edges.length}회 · HIGH ${widthMs.length?Math.min(...widthMs)+'–'+Math.max(...widthMs)+' ms':'--'} · ${detail}`;
+      if(ibi.length<12||ibi.some(v=>v<250||v>2000)||widths.some(v=>v<2))return hold('A1 Beat 펄스/간격 불량',base);
+      const ppi=mean(ibi),hr=60000/ppi,p=ppi*FS/1000,cv=sd(ibi)/ppi;
+      const duty=widths.slice(0,-1).map((w,i)=>w/(edges[i+1]-edges[i]));
+      const invalidDuty=duty.filter(v=>v<.05||v>.85).length;
+      const dutyDetail=`${base} · HIGH 비율 ${(Math.min(...duty)*100).toFixed(0)}–${(Math.max(...duty)*100).toFixed(0)}% · 상대 폭 오류 ${invalidDuty}회`;
+      if(!Number.isFinite(cv)||cv>.20||edges[0]>p*2||y.length-1-edges.at(-1)>p*2)return hold('A1 Beat 간격 불안정',dutyDetail+` · PPI 변동 ${(cv*100).toFixed(1)}%`);
+
+      // Check PPG periodicity at the A1-derived frequency. The prior fixed 500 ms
+      // width limit is replaced by a relative HIGH-duty check (heuristic 5–85%).
+      const hz=hr/60,all=power.reduce((a,b)=>a+b,0);
+      const matched=power.reduce((a,v,k)=>a+(Math.abs((k+10)*.05-hz)<=.22?v:0),0)/Math.max(1e-12,all);
+      // Validate A0 morphology and locate exactly one local trough in each consecutive
+      // A1 rising-edge interval. Do not select polarity or fiducial by lowest RMSSD.
+      // Trough is the predetermined landmark for this sensor's observed waveform.
+      const troughs=[];let re=0,im=0;
+      for(let j=1;j<edges.length;j++){
+        const lo=edges[j-1],hi=edges[j],seg=y.slice(lo,hi+1);
+        if(seg.length<Math.ceil(.25*FS))continue;
+        let k=0;for(let z=1;z<seg.length;z++)if(seg[z]<seg[k])k=z;
+        // Reject boundary extrema; a genuine interior valley needs both shoulders.
+        if(k<2||k>seg.length-3)continue;
+        const l=Math.max(...seg.slice(0,k)),r=Math.max(...seg.slice(k+1));
+        if(Math.min(l,r)-seg[k]<Math.max(2,range*.15))continue;
+        const theta=2*Math.PI*k/(hi-lo);re+=Math.cos(theta);im+=Math.sin(theta);
+        troughs.push({i:lo+k,cycle:j});
+      }
+      const ratio=troughs.length/ibi.length,phase=Math.hypot(re,im)/Math.max(1,troughs.length);
+      const resultDetail=dutyDetail+` · A0 최소점 ${troughs.length}/${ibi.length} · 위상 일치 ${phase.toFixed(2)} · Beat 대역 전력 ${(matched*100).toFixed(0)}%`;
+      if(phase<.70||ratio<.85||matched<.15)return hold('A0 PPG와 A1 Beat 불일치',resultDetail);
+      // BPM can be supported by A1 timing plus A0 spectral/morphology agreement even
+      // if the stricter consecutive-beat PRV check fails. Never fill missing troughs.
+      if(invalidDuty||troughs.length!==ibi.length)return showBpmOnly(hr,'PRV 기준점 불완전 / 상대 펄스폭 불량',resultDetail);
+      const tIbi=troughs.slice(1).map((v,i)=>(v.i-troughs[i].i)*1000/FS);
+      const tMean=mean(tIbi),tHr=60000/tMean,tCv=sd(tIbi)/tMean;
+      // Compare same-cycle PPG intervals with A1. Large disagreement is evidence
+      // against reliable beat-to-beat timing even when average HR is plausible.
+      const mismatch=tIbi.filter((v,i)=>Math.abs(v-ibi[i+1])>ibi[i+1]*.30).length;
+      const finalDetail=resultDetail+` · A1 ${hr.toFixed(1)} BPM · A0 ${tHr.toFixed(1)} BPM · 최소점 PPI 변동 ${(tCv*100).toFixed(1)}%`;
+      if(tIbi.length<12||tIbi.some(v=>v<250||v>2000)||!Number.isFinite(tCv)||tCv>.20||Math.abs(tHr-hr)>10||mismatch)return showBpmOnly(hr,'A0 최소점 박동간격 검증 실패',finalDetail);
+      analysisTroughs.splice(0,analysisTroughs.length,...troughs.map(q=>q.i+start));
+      updateWaveform();
+      return renderMetrics(tIbi,finalDetail,'A0 최소점 PRV + A1 Beat 교차 검증');
+    }
+    // Only repair an analysis copy. Keep raw records, timestamps and Beat edges untouched.
+    function prepareWebSignal(){
+      const missing=N-samples.length, maxGap=Math.floor(FS*.1);
+      const ordered=Array(N).fill(null);
+      for(const q of samples)ordered[q.i]=q;
+      const x=ordered.map(q=>q?.ppg??null);
+      let longest=0, useBeat=beatFormat, edges=0;
+      for(let i=0;i<N;){
+        if(ordered[i]){i++;continue;}
+        const start=i;
+        while(i<N&&!ordered[i])i++;
+        const size=i-start;
+        longest=Math.max(longest,size);
+        if(start<29*FS && i>5*FS-1)useBeat=false;
+        if(!start||i===N)edges+=size;
+        if(size>maxGap||missing>N*.05)continue;
+        for(let j=start;j<i;j++){
+          x[j]=!start?x[i]:i===N?x[start-1]:
+            x[start-1]+(x[i]-x[start-1])*(j-start+1)/(size+1);
+        }
+      }
+      const summary=`웹 누락 ${missing}개 (${(missing/N*100).toFixed(1)}%) · 최장 연속 ${longest}개 · 파싱 제외 ${rejected}건`;
+      const blocked=missing>N*.05||longest>maxGap;
+      const note=blocked?summary+` · 웹 분석 보류 (허용량 ${N*.05}개, 연속 ${maxGap}개 이하)`:
+        missing?summary+` · 분석용 선형 보간 ${missing-edges}개`+(edges?' · 양끝 인접값 사용 '+edges+'개':'')+
+        (beatFormat&&!useBeat?' · Beat 누락으로 A0만 분석':''):rejected?summary:'';
+      el('gapNote').textContent=note;
+      return {x,ordered,useBeat,blocked,note};
+    }
+
+    function analyze() {
+      analysisTroughs.length=0;
+      if(sessionPhase!=='complete')return hold('측정 중단');
+      const {x,ordered,useBeat,blocked,note}=prepareWebSignal();
+      if(blocked)return hold('웹 수신 누락 한도 초과',note);
+      const raw=samples.filter(q=>q.i>=5*FS&&q.i<29*FS).map(q=>q.ppg);
+      if(raw.filter(v=>v<=1||v>=1022).length>raw.length*.01||new Set(raw).size<10) return hold('원본 ADC 포화/양자화');
+      const fullFiltered=zeroPhase(x);const y=fullFiltered.slice(5*FS,29*FS);
+      // Show the same time-aligned post-measurement filter used for analysis, rather
+      // than plotting fiducials on the phase-delayed live causal trace.
+      filteredSamples.splice(0,filteredSamples.length,...samples.map(({i})=>({i,ppg:fullFiltered[i]})));
+      offlineFiltered=true;updateWaveform();
+      const n=y.length, m=mean(y), sigma=sd(y), range=quantile(y,.95)-quantile(y,.05);
+      if(range<8||sigma<2) return hold('필터 후 맥파 진폭 부족',`필터 진폭 P95−P5 ${range.toFixed(1)} ADC`);
+      // Hann DFT on the bandpassed signal. 0.05 Hz scan, actual resolution ~1/24 s.
+      const win=y.map((v,i)=>(v-m)*(.5-.5*Math.cos(2*Math.PI*i/(n-1))));
+      const pow=[];for(let k=10;k<=100;k++){const f=k*.05;let re=0,im=0;for(let i=0;i<n;i++){const a=2*Math.PI*f*i/FS;re+=win[i]*Math.cos(a);im+=win[i]*Math.sin(a);}pow.push(re*re+im*im);}
+      let best=2;for(let k=2;k<=70;k++)if(pow[k]>pow[best])best=k;
+      const freq=(best+10)*.05, period=FS/freq;
+      const concentration=pow.slice(Math.max(0,best-4),best+5).reduce((a,b)=>a+b,0)/Math.max(1e-12,pow.reduce((a,b)=>a+b,0));
+      const lag=Math.round(period);let cross=0,aa=0,bb=0;for(let i=0;i<n-lag;i++){const a=y[i]-m,b=y[i+lag]-m;cross+=a*b;aa+=a*a;bb+=b*b;}
+      const acorr=cross/Math.max(1e-12,Math.sqrt(aa*bb));
+      const detail=`분석 5–29초 · 주기 집중도 ${(concentration*100).toFixed(0)}% · 자기상관 ${acorr.toFixed(2)} · 진폭 ${range.toFixed(1)} ADC`;
+      // A1 is optional. If it fails, evaluate the independent A0 path with
+      // the same spectral, coverage and interval checks as A0-only devices.
+      let fallback='';
+      if(useBeat){
+        if(analyzeBeat(y,range,pow,detail,ordered))return true;
+        fallback=pulseReason;
+      }
+      const failA0=(reason,info)=>{
+        if(webPulse && !webPulse.complete){
+          el('qualityDetail').textContent+=' · A0 추가 분석 보류 ('+reason+')';
+          return false;
+        }
+        return hold(reason,info+(fallback?' · A1 검증 보류 ('+fallback+')':''));
+      };
+      if(concentration<.4||acorr<.50) return failA0('주기 성분 불명확 / 움직임 가능성',detail);
+      // Find one dominant pulse per expected period with local amplitude checks.
+      const peaks=[], minDistance=Math.max(Math.ceil(.25*FS),Math.round(period*.55)), wing=Math.max(Math.round(.08*FS),Math.round(period*.3));
+      for(let i=wing;i<n-wing;i++){
+        if(y[i]<m+sigma*.15||y[i]<=y[i-1]||y[i]<y[i+1])continue;
+        const l=Math.min(...y.slice(i-wing,i)),r=Math.min(...y.slice(i+1,i+wing+1));
+        if(y[i]-Math.max(l,r)<Math.max(2,sigma*.45))continue;
+        if(peaks.length&&i-peaks.at(-1)<minDistance){if(y[i]>y[peaks.at(-1)])peaks[peaks.length-1]=i;}else peaks.push(i);
+      }
+      const ibi=peaks.slice(1).map((v,i)=>(v-peaks[i])*1000/FS),ppi=mean(ibi),hr=60000/ppi;
+      const cv=sd(ibi)/ppi;
+      if(ibi.length<12||ibi.some(v=>v<250||v>2000)||!Number.isFinite(cv)||cv>.20||Math.abs(hr-freq*60)>10||peaks[0]>period*2||n-1-peaks.at(-1)>period*2) return failA0('맥박 간격 불안정 / 주파수 불일치',detail+` · 검출 간격 ${ibi.length}개`);
+      return renderMetrics(ibi,detail+(fallback?' · A1 검증 보류 ('+fallback+')':''),'A0 PPG 단독');
+    }
+    async function publishResult(){
+      if(sessionSimulated||!(serialPort||bleChar)||!finalPacket){el('lcdStatus').textContent=sessionSimulated?'합성 데이터 · LCD 전송하지 않음':'LCD 연결 없음';return;}
+      clearResultAck();resultPending=true;el('lcdStatus').textContent='LCD 결과 전송 중…';
+      resultAckTimer=setTimeout(()=>{if(resultPending){resultPending=false;el('lcdStatus').textContent='LCD 응답 없음 · 결과용 Arduino 코드 확인';}},4000);
+      if(!await sendCommand(finalPacket)){clearResultAck();el('lcdStatus').textContent='LCD 결과 전송 실패';}
+    }
+    function analyzeAndPublish(){
+      webPulse=null;pulseReason='';
+      analyze();
+      updatePulseCards();
+      const note=el('gapNote').textContent;
+      if(note&&el('qualityDetail').textContent!==note)el('qualityDetail').textContent=note+' · '+el('qualityDetail').textContent;
+      if(legacy())publishResult();
+    }
+
+    function processLine(rawLine) {
+      const line=rawLine.trim();if(!line)return;
+      if(line.startsWith('SI,')){
+        // A terminal board packet can also close a capture if END was lost.
+        if(!legacy()&&sessionPhase==='collecting'&&/^SI,(OK|HOLD),/.test(line)){
+          appendLog('END 누락 · 기기 결과로 측정 종료 확인');
+          processLine('END');
+        }
+        boardPacket(line);return;
+      }
+      if(line.startsWith('Acquired=')){appendLog(line);return;}
+      if(line==='START'){resetMeasurement();sessionSimulated=simulating;boardState('collecting','30초 동안 움직임을 줄여 주세요.');sessionPhase='collecting';setControls();appendLog(line);return;}
+      if(line==='END'||line==='ABORT'){
+        if(sessionPhase!=='collecting')return;
+        sessionPhase=line==='END'?'complete':'aborted';
+        transmissionSummary();
+        if(line==='END'){el('progBar').style.width='100%';el('timeVal').textContent='경과: 30.0s / 30.0s';}
+        if(line==='ABORT')boardState('idle','측정이 중단되었습니다.');
+        else if(legacy())boardState('legacy','구형 펌웨어는 아래 웹 분석 결과를 사용합니다.');
+        else boardState('waiting','기기의 회귀 결과를 기다리는 중입니다.');
+        analyzeAndPublish();setControls();appendLog(line);return;
+      }
+      if(line==='FMT,B1'){if(sessionPhase==='collecting'&&samples.length===0&&!beatFormat){beatFormat=true;appendLog('A0 PPG + A1 Beat 모드');}else if(sessionPhase==='collecting')rejectPacket();return;}
+      if(line==='PONG'){appendLog(line);return;}
+      if(line==='RACK,OK'||line==='RACK,LOW'||line==='RACK,ERR'){if(resultPending){clearResultAck();el('lcdStatus').textContent=line==='RACK,ERR'?'LCD 결과 거부 · 재측정 필요':'LCD 결과 표시 완료';}appendLog(line);return;}
+      if(sessionPhase!=='collecting')return;
+      if(!/^[0-9a-f]{1,3},[0-9a-f]{1,3}$/i.test(line)){rejectPacket();return;}
+      const [i,packed]=line.split(',').map(v=>parseInt(v,16));const prev=samples.at(-1);
+      if(i>=N||packed>(beatFormat?2047:1023)||(prev&&i<=prev.i)){rejectPacket();return;}
+      const ppg=packed&1023,beat=beatFormat?((packed>>10)&1):null;
+      if(beatFormat&&prev&&i===prev.i+1&&prev.beat===0&&beat===1)beatEdges.push(i);
+      samples.push({i,ppg,beat}); const gap=prev?i-prev.i-1:i;
+      if(!liveFilter||gap>0)liveFilter=bandpassStream(ppg);
+      filteredSamples.push({i,ppg:liveFilter(ppg)});
+      for(let k=0;k<Math.min(gap,MAX_POINTS);k++)ppgHistory.push(NaN);
+      ppgHistory.push(ppg);while(ppgHistory.length>MAX_POINTS)ppgHistory.shift(); updateWaveform();
+      el('timeVal').textContent=`경과: ${((i+1)/FS).toFixed(1)}s / 30.0s`;
+      el('progBar').style.width=((i+1)/N*100)+'%';el('rawVal').textContent=String(ppg);
+      el('beatStatus').textContent=beatFormat?`A1 Beat ${beat?'HIGH':'LOW'} · 상승 에지 ${beatEdges.length}회 · 샘플 ${i}`:'A1 미수신(구형 모드) · 샘플 '+i;transmissionSummary();el('btnCsv').disabled=false;
+    }
+
+    function ingestChunk(text) {
+      for (const ch of text) {
+        if (ch==='\n') {
+          if (overflow) rejectPacket(); else processLine(lineBuffer);
+          lineBuffer='';overflow=false;
+        } else if (!overflow) {
+          if (lineBuffer.length<160) lineBuffer+=ch;
+          else {lineBuffer='';overflow=true;}
+        }
+      }
+    }
+
+    function exportCsv() {
+      if (!samples.length) return;
+      const source=sessionSimulated?'synthetic':'device';
+      const byIndex=new Map(samples.map(q=>[q.i,q]));
+      const lines=[beatFormat?'sample,time_sec,ppg_adc,beat_state':'sample,time_sec,ppg_adc', ...Array.from({length:N},(_,i)=>{const q=byIndex.get(i);const row=[i,(i/FS).toFixed(FS===64?6:2),q?.ppg??''];if(beatFormat)row.push(q?.beat??'');return row.join(',');})];
+      const url=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+      const a=document.createElement('a');a.href=url;a.download='HES-PPG-'+source+'-'+(sessionPhase==='complete'&&samples.length===N&&!rejected?'':'PARTIAL-')+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }
+
+    function resetMeasurement() {
+      el('gapNote').textContent='';
+      webPulse=null;pulseReason='';
+      el('hrSource').textContent=el('prvSource').textContent='측정 대기';
+      ppgHistory.length = 0;
+      filteredSamples.length=0;liveFilter=null;finalPacket=null;beatFormat=false;beatEdges.length=0;analysisTroughs.length=0;offlineFiltered=false;clearResultAck();
+      el('qualityDetail').textContent='품질 검사 대기 중';el('lcdStatus').textContent='LCD 결과 전송 대기';el('sdnnVal').textContent='SDNN(PRV): -- ms';
+      samples.length=0;rejected=0;deviceStats=null;sessionPhase='idle';sessionSimulated=false;
+      boardState("idle","기기를 연결하거나 합성 데이터로 시연하세요.");transmissionSummary();setControls();
+      el("progBar").style.width = "0%";
+      el("timeVal").textContent = "경과: 0.0s / 30.0s";
+      el("bpmVal").textContent = "--";
+      el("rawVal").textContent = "-- / --";
+      el("beatStatus").textContent = "Beat Pulse: 대기 중";
+      el("rmssdVal").textContent = "-- ms";
+      el("ppiVal").textContent = "AVG_PPI: -- ms";
+      el("stressScore").textContent = "--";
+      el("stressScore").style.color = "";
+      el("sympState").textContent = "대기 중";
+      el("stressDesc").textContent = "검증되지 않은 실험용 추정치 · 스트레스/교감신경 상태를 판정하지 않습니다.";
+      el("faceIcon").textContent = "🙂";
+      drawWaveform();
+    }
+
+    async function sendCommand(cmd) {
+      if (sending) return false;
+      sending=true;setControls();
+      const payload = new TextEncoder().encode(cmd + "\n");
+      try {
+        if (serialPort?.writable) {
+          const writer = serialPort.writable.getWriter();
+          try {
+            await writer.write(payload);
+          } finally {
+            writer.releaseLock();
+          }
+        } else if (bleWriteChar && bleDevice?.gatt.connected) {
+          for(let i=0;i<payload.length;i+=20)await writeBle(bleWriteChar,payload.slice(i,i+20));
+        } else {
+          throw new Error("쓰기 가능한 연결이 필요합니다.");
+        }
+        appendLog(`송신 · ${cmd}`);return true;
+      } catch (error) {
+        appendLog(`송신 오류 · ${error.message}`);return false;
+      } finally {sending=false;setControls();}
+    }
+
+    async function readSerial(port, reader) {
+      const decoder = new TextDecoder();
+      try {
+        while (true) {
+          const {value, done} = await reader.read();
+          if (done) break;
+          ingestChunk(decoder.decode(value, {stream: true}));
+        }
+      } catch (error) {
+        appendLog(`Serial 수신 오류 · ${error.message}`);
+      } finally {
+        reader.releaseLock();
+        try {
+          await port.close();
+        } catch (error) {
+          appendLog(`Serial 종료 오류 · ${error.message}`);
+        }
+        serialReader = null;
+        serialPort = null;
+        lineBuffer = "";overflow=false;
+        if(sessionPhase==="collecting") {sessionPhase="aborted";hold("연결 종료");boardState("error","측정 중 연결 종료");}
+        busy = false;
+        setConnected(false);
+      }
+    }
+
+    el("btnSerial").addEventListener("click", async () => {
+      if (!navigator.serial) {
+        appendLog("Web Serial을 지원하는 Chrome 또는 Edge에서 localhost로 열어 주세요.");
+        return;
+      }
+      busy = true;
+      setConnected(false);
+      let port;
+      try {
+        port = await navigator.serial.requestPort();
+        const baudRate=Number(el("serialBaud").value);
+        await port.open({baudRate});
+        serialLabel='Serial ' + baudRate;
+        lineBuffer='';overflow=false;
+        serialReader = port.readable.getReader();
+        serialPort = port;
+        resetMeasurement();
+        busy = false;
+        setConnected(true, serialLabel);
+        serialTask = readSerial(port, serialReader);
+      } catch (error) {
+        if (port?.readable) await port.close().catch(() => {});
+        appendLog(`Serial 연결 오류 · ${error.message}`);
+        busy = false;
+        setConnected(false);
+      }
+    });
+
+    function canWriteBle(characteristic) {
+      return characteristic.properties.write || characteristic.properties.writeWithoutResponse;
+    }
+
+    async function writeBle(characteristic, payload) {
+      if (characteristic.properties.write && typeof characteristic.writeValueWithResponse === "function") {
+        await characteristic.writeValueWithResponse(payload);
+      } else if (characteristic.properties.writeWithoutResponse &&
+                 typeof characteristic.writeValueWithoutResponse === "function") {
+        await characteristic.writeValueWithoutResponse(payload);
+      } else if (typeof characteristic.writeValue === "function") {
+        // Match the original dashboard's default write procedure.
+        await characteristic.writeValue(payload);
+      } else {
+        throw new Error("이 브라우저에서 BLE 쓰기를 사용할 수 없습니다.");
+      }
+    }
+
+    async function selectBleWriter(service, receiver, uuid) {
+      if (uuid) return service.getCharacteristic(uuid);
+      if (canWriteBle(receiver)) return receiver;
+      const writers = (await service.getCharacteristics()).filter(canWriteBle);
+      if (writers.length === 1) return writers[0];
+      if (writers.length > 1) {
+        throw new Error(`송신 UUID를 선택해 주세요 · ${writers.map(item => item.uuid).join(", ")}`);
+      }
+      if (typeof receiver.writeValue === "function") {
+        appendLog("BLE 쓰기 속성 미표시 · 기존 호환 쓰기 사용");
+        return receiver;
+      }
+      throw new Error("BLE 서비스에 쓰기 특성이 없습니다.");
+    }
+
+    function clearBle() {
+      bleChar = null;
+      bleWriteChar = null;
+      bleDevice = null;
+      lineBuffer = "";overflow=false;
+      if(sessionPhase==="collecting") {sessionPhase="aborted";hold("연결 종료");boardState("error","측정 중 연결 종료");}
+      busy = false;
+      setConnected(false);
+    }
+
+    el("btnBle").addEventListener("click", async () => {
+      if (!navigator.bluetooth) {
+        appendLog("이 브라우저에서는 Web Bluetooth를 사용할 수 없습니다.");
+        return;
+      }
+      busy = true;
+      setConnected(false);
+      try {
+        const serviceUuid = el("bleSvcUuid").value.trim();
+        const characteristicUuid = el("bleCharUuid").value.trim();
+        const writeUuid = el("bleWriteUuid").value.trim();
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{services: [serviceUuid]}]
+        });
+        bleDevice = device;
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(serviceUuid);
+        const characteristic = await service.getCharacteristic(characteristicUuid);
+        const writer = await selectBleWriter(service, characteristic, writeUuid);
+        await characteristic.startNotifications();
+        characteristic.addEventListener("characteristicvaluechanged", event => {
+          if (bleChar === characteristic) ingestChunk(new TextDecoder().decode(event.target.value));
+        });
+        device.addEventListener("gattserverdisconnected", () => {
+          if (bleDevice === device) clearBle();
+        }, {once: true});
+        bleChar = characteristic;
+        bleWriteChar = writer;
+        resetMeasurement();
+        busy = false;
+        setConnected(true, device.name || "BLE");
+        appendLog(`BLE 수신 ${characteristic.uuid} · 송신 ${writer.uuid}`);
+      } catch (error) {
+        if (bleDevice?.gatt.connected) bleDevice.gatt.disconnect();
+        clearBle();
+        appendLog(`BLE 연결 오류 · ${error.message}`);
+      }
+    });
+
+    el("btnDisconnect").addEventListener("click", async () => {
+      busy = true;
+      setConnected(true, "연결 해제 중");
+      if (serialReader) {
+        await serialReader.cancel().catch(error => appendLog(error.message));
+        await serialTask;
+      } else if (bleDevice) {
+        bleDevice.gatt.disconnect();
+        clearBle();
+      }
+      appendLog("연결 해제됨");
+    });
+
+    el("btnMode1").addEventListener("click", () => sendCommand("S"));
+    el("btnMode2").addEventListener("click", () => analyzeAndPublish());
+    el("btnPing").addEventListener("click", () => sendCommand("P"));
+    el("btnStop").addEventListener("click", () => sendCommand("X"));
+    el("btnCsv").addEventListener("click", exportCsv);
+
+    // 기기를 연결하지 않고, 동일 파서에 분할 수신되는 합성 패킷을 전달한다.
+    el("btnSim").addEventListener("click", () => {
+      if (serialPort || bleChar || busy || simulating) return;
+      simulating=true;setConnected(false);lineBuffer='';overflow=false;
+      const packets=['START','FMT,B1'];
+      // Synthetic pulse timing is known. Exercise the packet parser without a device.
+      const peaks=[];
+      let lastBeat=0;
+      for(let i=0;i<N;i++){
+        const t=i/FS, phase=legacy()?(i%80)/80:(t*1.25+.12*Math.sin(2*t)+.05*Math.sin(3.7*t))%1;
+        const v=Math.round(350+70*Math.sin(2*Math.PI*phase)),beat=phase>=.25&&phase<.375?1:0;
+        if(beat&&!lastBeat)peaks.push(i);
+        lastBeat=beat;
+        packets.push(i.toString(16)+','+(v|(beat<<10)).toString(16));
+      }
+      packets.push('END');
+      if(!legacy()){
+        const ticks=peaks.slice(1).map((p,k)=>p-peaks[k]),hist=Array(31).fill(0);
+        ticks.forEach(v=>hist[Math.floor(v*20/FS)]++);
+        const peak=Math.max(...hist),mo=(hist.indexOf(peak)+.5)/20;
+        const si=100*peak/ticks.length/(2*mo*(Math.max(...ticks)-Math.min(...ticks))/FS);
+        const root=Math.sqrt(si),est=.58699253*root+1.47260884;
+        packets.push(['SI','OK',si.toFixed(4),root.toFixed(4),est.toFixed(4),(60*FS/mean(ticks)).toFixed(1),ticks.length].join(','));
+      }
+      const msg=packets.join('\r\n')+'\r\n';
+      for(let i=0;i<msg.length;i+=53) ingestChunk(msg.slice(i,i+53));
+      simulating=false;setControls();
+      appendLog("합성 데이터 시연 완료 · 실제 센서 결과가 아닙니다.");
+    });
+
+    el('profile').addEventListener('change',()=>{
+      FS=legacy()?100:Number(el('profile').value);N=30*FS;MAX_POINTS=5*FS;
+      el('rate').textContent=el('waveRate').textContent=FS+' Hz';
+      el('amount').textContent=N.toLocaleString('en-US');
+      resetMeasurement();
+    });
+    resetMeasurement();
+    el('waveFilter').addEventListener('change', updateSignalChoice);
+    el('waveWindow').addEventListener('change', updateWaveform);
+    el('waveScale').addEventListener('change', updateWaveform);
+    window.addEventListener('resize', updateWaveform);
+    updateSignalChoice();
+    drawWaveform();
+  </script>
+</body>
+</html>

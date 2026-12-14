@@ -1,0 +1,17 @@
+__pycache__/
+.venv/
+.exp2_lib/
+.si_test/
+archive/
+data/
+PPG_Data/
+*.npz
+*.pkl
+*.zip
+*.joblib
+*.pdf
+research/*.csv
+research/*.png
+research/results/
+.env*
+.ipynb_checkpoints/
